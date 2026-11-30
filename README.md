@@ -1,0 +1,2 @@
+# B4-1-linux-server-self-monitoring
+B4-1 컴퓨터가 알아서 자기 상태를 점검하게 만들기 [ Linux와 OS ]
