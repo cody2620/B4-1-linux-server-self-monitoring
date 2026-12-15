@@ -27,11 +27,11 @@ orbstack - linux - Ubuntu 22.04 LTS 또는 동등 리눅스 환경
 x86_64
 <br><br>
 
-## 상위항목1
+## 수행내역
+- 설정/명령어 기록 (SSH 포트, 방화벽 규칙, 계정/그룹/ACL, 디렉토리/권한, 환경 변수, cron 등록 등)
 ```
 # which sshd ufw cron
 /usr/sbin/cron
-
 
 ```
 <br>
@@ -99,6 +99,8 @@ x86_64
 8. crontab 매분 실행 등록 및 자동 실행 확인(1분 후 로그 증가) 내역 
 <br>
 
+## 자동화 스크립트 소스
+- monitor.sh : 시스템 상태 수집 및 로깅 스크립트
 
 ***
 
