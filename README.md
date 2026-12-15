@@ -23,19 +23,64 @@
 <br>
 
 ## 개발 환경
-Ubuntu 22.04 LTS 또는 동등 리눅스 환경
-
-이전 미션에서 구성한 Linux 실습 환경(컨테이너/VM)을 그대로 사용 권장
+orbstack - linux - Ubuntu 22.04 LTS 또는 동등 리눅스 환경
+x86_64
 <br><br>
 
 ## 상위항목1
+```
+# which sshd ufw cron
+/usr/sbin/cron
+
+
+```
 <br>
 
 ## 필수 증거 자료
 1. SSH 포트 변경(20022) 및 Root 원격 접속 차단 설정 확인 내역
+
 2. 방화벽(UFW 또는 firewalld) 활성화 및 20022/tcp, 15034/tcp만 허용 내역
+
 3. 계정/그룹(agent-admin/dev/test, agent-common/core) 생성 확인 내역
+    ```
+    # 계정별 소속 그룹 확인
+    id agent-admin; id agent-dev; id agent-test
+    ```
+    <img width="959" height="56" alt="계정:그룹 생성" src="https://github.com/user-attachments/assets/58169003-f1b7-4676-b465-053e6387bca4" />
+
+    ```
+    # 그룹별 구성원 확인
+    getent group agent-common agent-core            
+    ```
+    <img width="484" height="37" alt="그룹별 구성원 확인" src="https://github.com/user-attachments/assets/6b2a2457-afd9-433d-bc6d-e90082b679ed" />
+    
+<br>
+
 4. 디렉토리 구조 및 권한(ACL 포함) 확인 내역
+    ```
+    # 소유자, 그룹, 권한 확인
+    sudo ls -ld /home/agent-admin $AGENT_HOME $AGENT_HOME/upload_files $AGENT_HOME/api_keys $AGENT_HOME/bin /var/log/agent-app
+    ```
+    <img width="876" height="111" alt="소유자,그룹,권한 확인" src="https://github.com/user-attachments/assets/61c71181-f5bc-48ba-8bfe-3ebbbdacf85a" />
+
+    ```
+    # ACL 확인
+    sudo getfacl /home/agent-admin $AGENT_HOME/upload_files $AGENT_HOME/api_keys /var/log/agent-app
+    ```
+    <img width="480" height="382" alt="ACL 1" src="https://github.com/user-attachments/assets/aa1c8cef-ebb3-4c7c-8b28-1d322475689f" />
+    <img width="480" height="457" alt="ACL 2" src="https://github.com/user-attachments/assets/88a390d8-95b9-4951-978e-e7293d0f73a3" />
+
+    <img width="445" height="154" alt="스크린샷 2026-12-15 오후 6 37 59" src="https://github.com/user-attachments/assets/23bb46ae-b61b-4a7b-97ca-575fa369af9b" />
+    <img width="445" height="222" alt="스크린샷 2026-12-15 오후 6 38 07" src="https://github.com/user-attachments/assets/4bf4ce3b-7677-4cbf-a109-2db2f49a1cd4" />
+    <img width="445" height="222" alt="스크린샷 2026-12-15 오후 6 38 14" src="https://github.com/user-attachments/assets/59996bc9-3f77-48fc-9609-e71510e2d34f" />
+
+
+
+
+
+
+
+<br>
 5. 앱 Boot Sequence 5단계 [OK] 및 “Agent READY” 확인 내역
 6. monitor.sh 실행 결과(프로세스/포트/리소스/경고) 내역
 7. /var/log/agent-app/monitor.log 누적 기록 확인(최근 라인) 내역
