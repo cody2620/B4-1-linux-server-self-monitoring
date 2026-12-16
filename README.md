@@ -88,15 +88,73 @@ x86_64
     sudo -u agent-test rm $AGENT_HOME/upload_files/test.txt                        
     ```
     <img width="1057" height="55" alt="write ok" src="https://github.com/user-attachments/assets/d02122f8-e112-47ba-b2d5-57e76fd0509e" />
-
-    
     
 <br>
 
 5. 앱 Boot Sequence 5단계 [OK] 및 “Agent READY” 확인 내역
+
+    ☑️ **앱 폴더로 이동해 앱을 포그라운드로 실행**
+    ```
+    cd $AGENT_HOME && ./agent-app
+    ```
+    <img width="599" height="194" alt="폴더 이동해 앱 실행1" src="https://github.com/user-attachments/assets/0dae1d19-7144-473a-88e2-1700571eea30" />
+    <img width="640" height="784" alt="폴더 이동해 앱 실행2" src="https://github.com/user-attachments/assets/0ee15548-9fa0-4681-b005-5274933df3cd" />
+    <img width="640" height="391" alt="앱 폴더로 이동해 앱을 포그라운드로 실행3" src="https://github.com/user-attachments/assets/a6944ab2-91bf-4085-91fe-fed30ae88b98" />
+    
+    <br>
+
 6. monitor.sh 실행 결과(프로세스/포트/리소스/경고) 내역
+    
+    ☑️ **스크립트 실행 후 종료 코드 출력 (0 = 정상)**
+    ```
+    $AGENT_HOME/bin/monitor.sh; echo "exit=$?"
+    ```
+    <img width="555" height="92" alt="monitor sh 실행결과" src="https://github.com/user-attachments/assets/b72f3d79-2fcd-4b1c-a309-10b6d9d37027" />
+
+    ☑️ **실패 케이스**
+   
+    <img width="529" height="45" alt="스크린샷 2026-12-16 오후 9 20 31" src="https://github.com/user-attachments/assets/637a15c2-43de-44c2-9425-9c214e754666" />
+        
+<br>
+
 7. /var/log/agent-app/monitor.log 누적 기록 확인(최근 라인) 내역
+
+    ☑️ **최근 로그 5줄 확인**
+    ```
+    sudo tail -n 5 /var/log/agent-app/monitor.log
+    ```
+    <img width="626" height="91" alt="누적기록 확인" src="https://github.com/user-attachments/assets/8413f78e-e7c8-49df-96f7-ccc4202b6486" />
+
+
+    
+<br>
+
 8. crontab 매분 실행 등록 및 자동 실행 확인(1분 후 로그 증가) 내역 
+
+    ☑️ **cron 서비스 확인 및 등록**
+    ```
+    # agent-admin 의 등록 내용 확인
+    crontab -l
+    
+    # cron 서비스 상태 확인
+    systemctl is-active cron
+    ```
+    <img width="690" height="121" alt="cron서비스확인및등록" src="https://github.com/user-attachments/assets/e6ae31a6-7817-4f2f-b8f9-2746551e3015" />
+
+    ☑️ **로그 증가 내역 확인**
+   
+    <img width="626" height="32" alt="1" src="https://github.com/user-attachments/assets/af4db47e-eded-41c8-87fe-ebe5a88208b0" />
+    <img width="626" height="32" alt="2" src="https://github.com/user-attachments/assets/a13026b2-d5e0-4bc7-9465-5389a90bbfcf" />
+
+    <img width="626" height="91" alt="누적기록 확인" src="https://github.com/user-attachments/assets/97a29739-08bf-47f3-975e-59d381fb6a00" />
+
+    ☑️ **cron 서비스의 실행 기록 확인**
+    ```
+    sudo journalctl -u cron --since "5 min ago" | tail -n 5
+    ```
+    
+    <img width="991" height="92" alt="cron 실행기록 확인" src="https://github.com/user-attachments/assets/e06ec3f0-791e-4abe-9f34-8a005aee90f2" />
+    
 <br>
 
 ## 자동화 스크립트 소스
