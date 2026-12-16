@@ -39,9 +39,20 @@ x86_64
 ## 필수 증거 자료
 1. SSH 포트 변경(20022) 및 Root 원격 접속 차단 설정 확인 내역
 
-2. 방화벽(UFW 또는 firewalld) 활성화 및 20022/tcp, 15034/tcp만 허용 내역
+    ☑️ **포트변경 전후 확인**
+    ```
+    grep -nE '^(Port|PermitRootLogin)' /etc/ssh/sshd_config
+    sudo sshd -t && echo CONFIG_OK
+    sudo sshd -T | grep -E '^(port|permitrootlogin)'
+    ```
+    <img width="854" height="92" alt="포트변경1" src="https://github.com/user-attachments/assets/90e1bfd6-0ba0-404b-a809-d6fc1ddfff50" />
+    <img width="689" height="121" alt="포트 변경" src="https://github.com/user-attachments/assets/dd3d0647-6e50-47cb-94c1-020ec8a2d37f" />
+    
+<br>
 
-3. 계정/그룹(agent-admin/dev/test, agent-common/core) 생성 확인 내역
+3. 방화벽(UFW 또는 firewalld) 활성화 및 20022/tcp, 15034/tcp만 허용 내역
+
+4. 계정/그룹(agent-admin/dev/test, agent-common/core) 생성 확인 내역
 
     ☑️ **계정별 소속 그룹 확인**
     ```
