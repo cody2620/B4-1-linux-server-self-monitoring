@@ -3,8 +3,8 @@
 | 번호 | 항목 |  |
 |:---:|------|------|
 | 1 | [개발 환경](#개발-환경) | - |
-| 2 | [-](#-) | - |
-| 3 | [-](#-) | - |
+| 2 | [수행내역](#수행내역) | - |
+| 3 | [필수 증거 자료](##필수-증거-자료) | - |
 | 4 | [-](#-) | - |
 | - | [기타](#기타1) | 과제 목표, 기능 요구사항, 최종 결과물, 제약사항 |
 
@@ -47,12 +47,54 @@ x86_64
     ```
     <img width="854" height="92" alt="포트변경1" src="https://github.com/user-attachments/assets/90e1bfd6-0ba0-404b-a809-d6fc1ddfff50" />
     <img width="689" height="121" alt="포트 변경" src="https://github.com/user-attachments/assets/dd3d0647-6e50-47cb-94c1-020ec8a2d37f" />
+
+    ☑️ **원격 접속 차단 내역**
+    ```
+    # sshd 가 어느 포트에서 LISTEN 하는지 확인
+    sudo ss -tulnp | grep sshd         
+    # 예전 포트(22)로 접속 시도 → 실패해야 정상
+    ssh -p 22 localhost                
+    ```
+    <img width="828" height="85" alt="listen" src="https://github.com/user-attachments/assets/50edbc2f-cfa5-403c-98c0-3c95f8d6112e" />
+    
+    ```
+    # 새 포트로 root 접속 시도
+    ssh -p 20022 root@localhost        
+    ```
+    <img width="552" height="122" alt="스크린샷 2026-12-17 오후 7 53 03" src="https://github.com/user-attachments/assets/fb92f56d-5b90-4f9f-8b5d-ec0ec60497b8" />
+
     
 <br>
 
-3. 방화벽(UFW 또는 firewalld) 활성화 및 20022/tcp, 15034/tcp만 허용 내역
+2. 방화벽(UFW 또는 firewalld) 활성화 및 20022/tcp, 15034/tcp만 허용 내역
 
-4. 계정/그룹(agent-admin/dev/test, agent-common/core) 생성 확인 내역
+   ☑️ **방화벽 활성화**
+   ```
+   # 들어오는 연결은 기본적으로 모두 차단
+   sudo ufw default deny incoming     
+   # 나가는 연결은 기본적으로 허용
+   sudo ufw default allow outgoing    
+   # SSH(새 포트) 허용
+   sudo ufw allow 20022/tcp           
+   # 앱 포트 허용
+   sudo ufw allow 15034/tcp           
+   # sshd 를 새 포트(20022)로 재시작
+   sudo systemctl restart ssh         
+   
+   sudo ufw --force enable
+   ```
+   <img width="634" height="257" alt="방화벽 활성화" src="https://github.com/user-attachments/assets/12ecca1b-a22c-4164-bbce-a4d8edf00125" />
+
+   ☑️ **허용 내역**
+   ```
+   # 방화벽 상태와 허용 규칙 확인
+   sudo ufw status verbose
+   ```
+   <img width="827" height="275" alt="허용 내역" src="https://github.com/user-attachments/assets/c5eabf0c-e842-4308-b37b-07ee623166b5" />
+
+<br>
+
+3. 계정/그룹(agent-admin/dev/test, agent-common/core) 생성 확인 내역
 
     ☑️ **계정별 소속 그룹 확인**
     ```
@@ -170,6 +212,126 @@ x86_64
 
 ## 자동화 스크립트 소스
 - monitor.sh : 시스템 상태 수집 및 로깅 스크립트
+  ```
+  #!/usr/bin/env bash
+  # cron은 PATH와 환경변수가 거의 비어 있으므로 스크립트가 직접 정의한다.
+  export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  export LC_ALL=C
+    
+  AGENT_PORT="${AGENT_PORT:-15034}"
+  AGENT_LOG_DIR="${AGENT_LOG_DIR:-/var/log/agent-app}"
+  APP_NAME="${APP_NAME:-agent-app}"
+    
+  LOG_FILE="$AGENT_LOG_DIR/monitor.log"
+  CPU_LIMIT=20
+  MEM_LIMIT=10
+  DISK_LIMIT=80
+  MAX_LOG_BYTES=$((10 * 1024 * 1024))
+  MAX_LOG_FILES=10
+    
+  now()  { date '+%Y-%m-%d %H:%M:%S'; }
+  info() { echo "[$(now)] [INFO] $*"; }
+  warn() { echo "[$(now)] [WARNING] $*"; }
+  fail() { echo "[$(now)] [ERROR] $*" >&2; exit 1; }
+  # ---------- 1) Health Check (실패 시 종료) ----------
+  # PyInstaller 앱은 부모/자식 2개 프로세스로 뜨므로 가장 오래된 PID(-o)를 대표로 쓴다.
+  PID="$(pgrep -o -x "$APP_NAME")"
+  [ -n "$PID" ] || fail "프로세스 '$APP_NAME' 가 실행 중이 아닙니다."
+  info "PROCESS OK: $APP_NAME (PID:$PID)"
+  
+  port_listening() {
+      if command -v ss >/dev/null 2>&1; then
+          ss -ltnH 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]${AGENT_PORT}$"
+      else    # ss가 없는 환경 대비: /proc/net/tcp 의 LISTEN(0A) 상태를 직접 확인
+          cat /proc/net/tcp /proc/net/tcp6 2>/dev/null \
+              | awk -v h=":$(printf '%04X' "$AGENT_PORT")" '$4=="0A" && $2 ~ h"$" {f=1} END{exit !f}'
+      fi
+  }
+  if ! port_listening; then
+      fail "TCP ${AGENT_PORT} 포트가 LISTEN 상태가 아닙니다."
+  fi
+  info "PORT OK: TCP ${AGENT_PORT} LISTEN"
+    
+  # ---------- 2) 방화벽 상태 (경고만) ----------
+  # 일반 계정은 'ufw status'가 root 권한을 요구하므로 누구나 읽을 수 있는 설정 파일로 확인한다.
+  firewall_active() {
+      if [ -r /etc/ufw/ufw.conf ] && grep -qiE '^ENABLED=yes' /etc/ufw/ufw.conf; then
+          return 0
+      fi
+      if command -v firewall-cmd >/dev/null 2>&1 && [ "$(firewall-cmd --state 2>/dev/null)" = "running" ]; then
+          return 0
+      fi
+      return 1
+  }
+  if firewall_active; then
+      info "FIREWALL OK: active"
+  else
+      warn "방화벽(UFW/firewalld)이 비활성 상태입니다."
+  fi
+  
+    
+  # ---------- 3) 자원 수집 ----------
+  read_cpu() { awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8, $5+$6}' /proc/stat; }
+  
+  cpu_usage() {   # /proc/stat을 1초 간격으로 두 번 읽어 사용률(%) 계산
+      local t1 i1 t2 i2
+      read -r t1 i1 < <(read_cpu)
+      sleep 1
+      read -r t2 i2 < <(read_cpu)
+      awk -v t="$((t2 - t1))" -v i="$((i2 - i1))" \
+          'BEGIN { if (t <= 0) print "0.0"; else printf "%.1f", (t - i) * 100 / t }'
+  }
+    
+  mem_usage() {   # (전체 - 사용 가능) / 전체
+      awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{ if (t>0) printf "%.1f", (t-a)*100/t; else print "0.0" }' /proc/meminfo
+  }
+    
+  disk_usage() {  # Root partition 사용률(%)
+      df -P / | awk 'NR==2{gsub(/%/,"",$5); print $5}'
+  }
+    
+  CPU="$(cpu_usage)"
+  MEM="$(mem_usage)"
+  DISK="$(disk_usage)"
+    
+  over() { awk -v v="$1" -v l="$2" 'BEGIN{exit !(v+0 > l+0)}'; }
+    
+    
+  # ---------- 4) 임계값 경고 (경고만) ----------
+  over "$CPU"  "$CPU_LIMIT"  && warn "CPU 사용률 ${CPU}% > ${CPU_LIMIT}%"
+  over "$MEM"  "$MEM_LIMIT"  && warn "MEM 사용률 ${MEM}% > ${MEM_LIMIT}%"
+  over "$DISK" "$DISK_LIMIT" && warn "DISK_USED ${DISK}% > ${DISK_LIMIT}%"
+  
+    
+  # ---------- 5) 로그 용량 관리 ----------
+  [ -d "$AGENT_LOG_DIR" ] || fail "로그 디렉토리가 없습니다: $AGENT_LOG_DIR"
+  [ -w "$AGENT_LOG_DIR" ] || fail "로그 디렉토리에 쓸 수 없습니다: $AGENT_LOG_DIR"
+    
+  rotate_log() {
+      [ -f "$LOG_FILE" ] || return 0
+      local size
+      size="$(stat -c %s "$LOG_FILE" 2>/dev/null || echo 0)"
+      [ "$size" -ge "$MAX_LOG_BYTES" ] || return 0
+      mv -f "$LOG_FILE" "$AGENT_LOG_DIR/monitor_$(date +%Y%m%d_%H%M%S).log"
+      # 이전 로그가 (MAX_LOG_FILES - 1)개를 넘으면 오래된 것부터 삭제
+      ls -1t "$AGENT_LOG_DIR"/monitor_*.log 2>/dev/null \
+          | tail -n +"$MAX_LOG_FILES" \
+          | xargs -r rm -f --
+  }
+  rotate_log
+    
+    
+  # ---------- 6) 로그 기록 ----------
+  LINE="[$(now)] PID:${PID} CPU:${CPU}% MEM:${MEM}% DISK_USED:${DISK}%"
+  if ! echo "$LINE" >> "$LOG_FILE"; then
+        fail "로그 파일에 기록할 수 없습니다: $LOG_FILE"
+  fi
+  echo "$LINE"
+  exit 0
+    EOF
+  q
+ 
+  ```
 
 ***
 
