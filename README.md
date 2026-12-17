@@ -29,11 +29,177 @@ x86_64
 
 ## 수행내역
 - 설정/명령어 기록 (SSH 포트, 방화벽 규칙, 계정/그룹/ACL, 디렉토리/권한, 환경 변수, cron 등록 등)
-```
-# which sshd ufw cron
-/usr/sbin/cron
 
-```
+    <details>
+        
+        ```
+        # 1. 환경준비
+        orb create ubuntu:jammy agent    # Ubuntu 22.04(jammy) 머신 agent 생성 (아이맥 터미널)
+        orb list                         # 머신 목록 확인 (agent, running)
+        orb -m agent                     # agent 머신 안으로 접속
+        
+        lsb_release -a                   # OS 버전 확인 (Release 22.04, Codename jammy)
+        uname -m                         # CPU 구조 확인 (x86_64 → x86 바이너리 사용)
+        sudo apt update && sudo apt install -y openssh-server ufw cron acl   # SSH 서버, 방화벽, cron, ACL 도구 설치
+        which sshd ufw cron setfacl      # 설치 경로 확인
+        
+        ls /mnt/mac/Users/               # 맥 사용자 폴더 확인 (OrbStack 은 맥 파일을 /mnt/mac 으로 보여 줌)
+        cp /mnt/mac/Users/aever1443475/Downloads/agent-app/agent-app-linux-x86 /tmp/agent-app   # 앱 바이너리를 /tmp/agent-app 으로 복사
+        ls -l /tmp/agent-app             # 복사 확인 (크기가 0 이 아니어야 함)
+        
+        # 2. 그룹, 계정, 디렉토리, 권한
+        # 그룹과 계정 생성
+        sudo groupadd agent-common       # 공용 그룹 (admin, dev, test)
+        sudo groupadd agent-core         # 핵심 그룹 (admin, dev)
+        sudo useradd -m -s /bin/bash agent-admin   # 운영/관리 계정 (cron 실행자)
+        sudo useradd -m -s /bin/bash agent-dev     # 개발 계정 (monitor.sh 작성자)
+        sudo useradd -m -s /bin/bash agent-test    # QA/테스트 계정
+        sudo usermod -aG agent-common,agent-core agent-admin   # admin 을 두 그룹에 추가
+        sudo usermod -aG agent-common,agent-core agent-dev     # dev 를 두 그룹에 추가
+        sudo usermod -aG agent-common agent-test               # test 는 agent-common 에만 추가
+        
+        # 증거 3번: 계정/그룹 확인
+        id agent-admin; id agent-dev; id agent-test     # 계정별 소속 그룹
+        getent group agent-common agent-core            # 그룹별 구성원
+        
+        # 디렉토리 생성
+        export AGENT_HOME=/home/agent-admin/agent-app   # 앱 기준 폴더 변수 (새 터미널마다 다시 입력)
+        sudo mkdir -p $AGENT_HOME/{upload_files,api_keys,bin} /var/log/agent-app   # 하위 폴더와 로그 폴더 생성
+        
+        # 소유자, 그룹, 권한
+        sudo setfacl -m g:agent-common:x /home/agent-admin   # 홈 폴더에 agent-common 통과(x) 권한만 ACL 로 추가
+        sudo chown agent-admin:agent-common $AGENT_HOME     # 앱 폴더 소유자/그룹
+        sudo chmod 750 $AGENT_HOME                          # 소유자 rwx, 그룹 r-x
+        sudo chown agent-admin:agent-common $AGENT_HOME/upload_files   # upload_files: agent-common 소유
+        sudo chmod 2770 $AGENT_HOME/upload_files             # 소유자·그룹 rwx + setgid
+        sudo chown agent-admin:agent-core $AGENT_HOME/api_keys /var/log/agent-app   # api_keys, 로그: agent-core 전용
+        sudo chmod 2770 $AGENT_HOME/api_keys /var/log/agent-app
+        sudo chown agent-dev:agent-core $AGENT_HOME/bin     # bin: agent-dev 가 monitor.sh 를 작성
+        sudo chmod 2770 $AGENT_HOME/bin
+        sudo setfacl -m d:g:agent-common:rwx,d:o::- $AGENT_HOME/upload_files                # 기본 ACL: 앞으로 생기는 파일도 그룹 rwx, others 차단
+        sudo setfacl -m d:g:agent-core:rwx,d:o::- $AGENT_HOME/api_keys /var/log/agent-app
+        
+        # 디렉토리/권한/ACL 확인
+        sudo ls -ld /home/agent-admin $AGENT_HOME $AGENT_HOME/upload_files $AGENT_HOME/api_keys $AGENT_HOME/bin /var/log/agent-app   # 소유자, 그룹, 권한
+        sudo getfacl /home/agent-admin $AGENT_HOME/upload_files $AGENT_HOME/api_keys /var/log/agent-app   # ACL
+        sudo -u agent-test ls /var/log/agent-app        # agent-test 는 거부되어야 정상 (Permission denied)
+        sudo -u agent-test ls $AGENT_HOME/api_keys      # 거부되어야 정상
+        sudo -u agent-test touch $AGENT_HOME/upload_files/test.txt && echo WRITE_OK   # upload_files 는 쓰기 가능
+        sudo -u agent-test rm $AGENT_HOME/upload_files/test.txt                        # 테스트 파일 삭제
+        
+        # 3. 키 파일, 환경변수, 앱 실행
+        # 바이너리 배치
+        sudo install -o agent-admin -g agent-core -m 750 /tmp/agent-app $AGENT_HOME/agent-app   # 실행 위치로 복사하며 소유자·그룹·권한(750) 지정
+        sudo ls -l $AGENT_HOME/agent-app    # 확인
+        
+        # 키 파일
+        echo 'agent_api_key_test' | sudo tee $AGENT_HOME/api_keys/secret.key >/dev/null   # 앱이 실제로 읽는 키 파일
+        sudo cp $AGENT_HOME/api_keys/secret.key $AGENT_HOME/api_keys/t_secret.key         # 요구사항 문서의 이름으로도 복사
+        sudo chown agent-admin:agent-core $AGENT_HOME/api_keys/secret.key $AGENT_HOME/api_keys/t_secret.key
+        sudo chmod 660 $AGENT_HOME/api_keys/secret.key $AGENT_HOME/api_keys/t_secret.key   # 소유자와 그룹만 읽기/쓰기
+        sudo ls -l $AGENT_HOME/api_keys     # 확인
+        
+        # agent-admin 의 .bashrc 에 환경변수 5줄 추가
+        sudo tee -a /home/agent-admin/.bashrc >/dev/null <<'EOF'
+        
+        # agent-app 환경변수
+        export AGENT_HOME=/home/agent-admin/agent-app
+        export AGENT_PORT=15034
+        export AGENT_UPLOAD_DIR=$AGENT_HOME/upload_files
+        export AGENT_KEY_PATH=$AGENT_HOME/api_keys
+        export AGENT_LOG_DIR=/var/log/agent-app
+        EOF
+        sudo grep AGENT_ /home/agent-admin/.bashrc    # 확인 (5줄)
+        
+        # 증거 5번: agent-admin 으로 앱 실행 (포그라운드)
+        sudo runuser -l agent-admin       # agent-admin 로그인 셈로 전환 (비밀번호 없이)
+        whoami                            # agent-admin 확인
+        echo $AGENT_KEY_PATH              # 환경변수 적용 확인
+        cd $AGENT_HOME && ./agent-app     # 앱 실행: Boot 5단계 [OK] + Agent READY 화면 캡처 (종료는 Ctrl+C)
+        
+        # 백그라운드 실행 (이후 단계에서 앱이 떠 있어야 함)
+        nohup ./agent-app > $AGENT_HOME/agent-app.out 2>&1 &   # 터미널을 닫아도 계속 실행
+        sleep 3                                                # 부팅 대기
+        ps -eo pid,ppid,user,comm,args | grep '[a]gent-app'    # 프로세스 확인 (부모/자식 2개)
+        ss -tulnp | grep 15034                                 # 15034 LISTEN 확인
+        tail -3 /var/log/agent-app/agent_app.log               # 앱 로그 확인
+        exit                                                   # agent-admin 세션에서 나와 기본 사용자로 복귀
+        
+        # 4. monitor.sh 작성과 실행
+        sudo runuser -l agent-dev         # agent-dev 로 전환 (비밀번호 없이)
+        whoami                            # agent-dev 확인
+        cat > /home/agent-admin/agent-app/bin/monitor.sh <<'EOF'
+        (여기에 monitor.sh 소스 전문. 첫 줄 #!/usr/bin/env bash 부터 exit 0 까지, 별도 첨부 파일 참고)
+        EOF
+        chmod 750 /home/agent-admin/agent-app/bin/monitor.sh        # 소유자 rwx, 그룹 r-x (요구사항 750)
+        ls -l /home/agent-admin/agent-app/bin/monitor.sh            # -rwxr-x--- agent-dev agent-core 확인
+        exit                                                        # 기본 사용자로 복귀
+        
+        # 증거 6번: agent-admin 으로 수동 실행 (앱이 떠 있는 상태)
+        sudo runuser -l agent-admin       # agent-admin 으로 전환
+        $AGENT_HOME/bin/monitor.sh; echo "exit=$?"   # 실행 후 종료 코드 출력 (0 = 정상)
+        
+        # 증거 7번: 로그 누적 확인
+        tail -n 3 /var/log/agent-app/monitor.log     # 최근 로그 3줄 (요구사항 포맷)
+        
+        # 선택: 실패 케이스 (exit=1 확인)
+        pkill -x agent-app                            # 앱을 종료해 실패 상황 생성
+        $AGENT_HOME/bin/monitor.sh; echo "exit=$?"   # [ERROR] 출력 + exit=1
+        cd $AGENT_HOME && nohup ./agent-app > $AGENT_HOME/agent-app.out 2>&1 &   # 앱 다시 실행
+        exit                                          # 기본 사용자로 복귀
+        
+        # 5. cron 등록
+        sudo systemctl enable --now cron      # cron 서비스 시작 + 부팅 시 자동 시작
+        sudo runuser -l agent-admin           # agent-admin 으로 전환 (이 계정의 crontab 에 등록)
+        crontab - <<'EOF'
+        AGENT_PORT=15034
+        AGENT_LOG_DIR=/var/log/agent-app
+        * * * * * /home/agent-admin/agent-app/bin/monitor.sh >> /var/log/agent-app/monitor_cron.out 2>&1
+        EOF
+        # 위 3줄: 환경변수 2개 + 매분 monitor.sh 실행 (출력은 monitor_cron.out 에 저장)
+        
+        # 증거 8번: 등록 확인
+        crontab -l                            # 등록 내용 확인 (3줄)
+        
+        # 증거 7번, 8번: 자동 실행 확인 (로그 줄 수 증가)
+        wc -l /var/log/agent-app/monitor.log      # 현재 로그 줄 수
+        sleep 70                                  # 1분 이상 대기
+        wc -l /var/log/agent-app/monitor.log      # 줄 수가 늘어났는지 확인
+        tail -n 5 /var/log/agent-app/monitor.log  # 최근 로그 5줄
+        exit                                      # 기본 사용자로 복귀
+        
+        systemctl is-active cron                                  # cron 서비스 상태 (active)
+        sudo journalctl -u cron --since "5 min ago" | tail -n 5   # cron 실행 기록 (monitor.sh 실행 줄)
+        
+        # 6. SSH 포트, Root 차단, 방화벽
+        # SSH 설정 변경
+        sudo cp -n /etc/ssh/sshd_config /etc/ssh/sshd_config.bak   # 변경 전 백업 (이미 있으면 덮어쓰지 않음)
+        sudo sed -i -E 's/^#?[[:space:]]*Port[[:space:]]+.*/Port 20022/; s/^#?[[:space:]]*PermitRootLogin[[:space:]]+.*/PermitRootLogin no/' /etc/ssh/sshd_config   # Port 20022, PermitRootLogin no 로 변경
+        
+        # 설정 확인
+        grep -nE '^(Port|PermitRootLogin)' /etc/ssh/sshd_config   # 파일에 적힌 값
+        sudo sshd -t && echo CONFIG_OK                             # 설정 문법 검사
+        sudo sshd -T | grep -E '^(port|permitrootlogin)'           # 실제 적용된 값 (port 20022, permitrootlogin no)
+        
+        # 방화벽 (allow 를 먼저, enable 은 마지막에)
+        sudo ufw default deny incoming    # 들어오는 연결 기본 차단
+        sudo ufw default allow outgoing   # 나가는 연결 기본 허용
+        sudo ufw allow 20022/tcp          # SSH 새 포트 허용
+        sudo ufw allow 15034/tcp          # 앱 포트 허용
+        sudo systemctl restart ssh        # sshd 를 새 포트로 재시작
+        sudo ufw --force enable           # 방화벽 활성화
+        
+        # 방화벽 확인
+        sudo ufw status verbose                 # Status: active, 20022/tcp 와 15034/tcp 만 ALLOW
+        sudo ss -tulnp | grep -E 'sshd|15034'   # sshd 가 :20022 에서 LISTEN (증거 1번에도 사용)
+        
+        # 접속 검증
+        ssh -p 22 localhost                                          # 예전 포트 22: Connection refused 여야 정상
+        ssh -o NumberOfPasswordPrompts=1 -p 20022 root@localhost    # root 접속 시도: 비밀번호 아무 값 입력 → Permission denied 가 정상
+        sudo journalctl -u ssh --since "10 min ago" | grep -i root | tail -n 5   # (선택) root 로그인 거부 기록
+        ```
+    </details>
+
 <br>
 
 ## 필수 증거 자료
