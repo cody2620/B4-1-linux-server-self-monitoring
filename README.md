@@ -44,7 +44,7 @@ x86_64
         which sshd ufw cron setfacl      # 설치 경로 확인
         
         ls /mnt/mac/Users/               # 맥 사용자 폴더 확인 (OrbStack 은 맥 파일을 /mnt/mac 으로 보여 줌)
-        cp /mnt/mac/Users/aever1443475/Downloads/agent-app/agent-app-linux-x86 /tmp/agent-app   # 앱 바이너리를 /tmp/agent-app 으로 복사
+        cp /mnt/mac/Users/사용자명/Downloads/agent-app/agent-app-linux-x86 /tmp/agent-app   # 앱 바이너리를 /tmp/agent-app 으로 복사
         ls -l /tmp/agent-app             # 복사 확인 (크기가 0 이 아니어야 함)
         
         # 2. 그룹, 계정, 디렉토리, 권한
