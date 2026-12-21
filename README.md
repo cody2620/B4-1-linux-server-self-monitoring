@@ -361,9 +361,9 @@ x86_64
     <img width="690" height="121" alt="cron서비스확인및등록" src="https://github.com/user-attachments/assets/e6ae31a6-7817-4f2f-b8f9-2746551e3015" />
 
     ☑️ **로그 증가 내역 확인**
-   
-    <img width="626" height="32" alt="1" src="https://github.com/user-attachments/assets/af4db47e-eded-41c8-87fe-ebe5a88208b0" />
+
     <img width="626" height="32" alt="2" src="https://github.com/user-attachments/assets/a13026b2-d5e0-4bc7-9465-5389a90bbfcf" />
+    <img width="626" height="32" alt="1" src="https://github.com/user-attachments/assets/af4db47e-eded-41c8-87fe-ebe5a88208b0" />
 
     <img width="626" height="91" alt="누적기록 확인" src="https://github.com/user-attachments/assets/97a29739-08bf-47f3-975e-59d381fb6a00" />
 
