@@ -8,19 +8,7 @@
 | 4 | [-](#-) | - |
 | - | [기타](#기타1) | 과제 목표, 기능 요구사항, 최종 결과물, 제약사항 |
 
-## 메모
-✅
-|  | 증빙 항목 |  
-| --- | --- | 
-|  | SSH 포트 변경(20022) 및 Root 원격 접속 차단 설정 확인 내역 | 
-|  | 방화벽(UFW 또는 firewalld) 활성화 및 20022/tcp, 15034/tcp만 허용 내역 | 
-|  | 계정/그룹(agent-admin/dev/test, agent-common/core) 생성 확인 내역 |  
-|  | 디렉토리 구조 및 권한(ACL 포함) 확인 내역 |  
-|  | 앱 Boot Sequence 5단계 [OK] 및 “Agent READY” 확인 내역 |  
-|  | monitor.sh 실행 결과(프로세스/포트/리소스/경고) 내역 |  
-|  | /var/log/agent-app/monitor.log 누적 기록 확인(최근 라인) 내역 |  
-|  | crontab 매분 실행 등록 및 자동 실행 확인(1분 후 로그 증가) 내역 |  
-<br>
+## 메모 ✅
 
 ## 개발 환경
 orbstack - linux - Ubuntu 22.04 LTS 또는 동등 리눅스 환경
@@ -158,10 +146,10 @@ x86_64
         EOF
         # 위 3줄: 환경변수 2개 + 매분 monitor.sh 실행 (출력은 monitor_cron.out 에 저장)
         
-        # 증거 8번: 등록 확인
+        # 등록 확인
         crontab -l                            # 등록 내용 확인 (3줄)
         
-        # 증거 7번, 8번: 자동 실행 확인 (로그 줄 수 증가)
+        # 자동 실행 확인 (로그 줄 수 증가)
         wc -l /var/log/agent-app/monitor.log      # 현재 로그 줄 수
         sleep 70                                  # 1분 이상 대기
         wc -l /var/log/agent-app/monitor.log      # 줄 수가 늘어났는지 확인
@@ -191,7 +179,7 @@ x86_64
         
         # 방화벽 확인
         sudo ufw status verbose                 # Status: active, 20022/tcp 와 15034/tcp 만 ALLOW
-        sudo ss -tulnp | grep -E 'sshd|15034'   # sshd 가 :20022 에서 LISTEN (증거 1번에도 사용)
+        sudo ss -tulnp | grep -E 'sshd|15034'   # sshd 가 :20022 에서 LISTEN 
         
         # 접속 검증
         ssh -p 22 localhost                                          # 예전 포트 22: Connection refused 여야 정상
