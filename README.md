@@ -8,8 +8,6 @@
 | 4 | [자동화 스크립트 소스](#자동화-스크립트-소스) | - |
 | - | [기타](#기타1) | 과제 목표, 기능 요구사항, 최종 결과물, 제약사항 |
 
-## 메모 ✅
-
 ## 개발 환경
 orbstack - linux - Ubuntu 22.04 LTS 또는 동등 리눅스 환경
 x86_64
@@ -46,7 +44,7 @@ x86_64
         sudo usermod -aG agent-common,agent-core agent-dev     # dev 를 두 그룹에 추가
         sudo usermod -aG agent-common agent-test               # test 는 agent-common 에만 추가
         
-        # 증거 3번: 계정/그룹 확인
+        # 계정/그룹 확인
         id agent-admin; id agent-dev; id agent-test     # 계정별 소속 그룹
         getent group agent-common agent-core            # 그룹별 구성원
         
@@ -99,7 +97,7 @@ x86_64
         EOF
         sudo grep AGENT_ /home/agent-admin/.bashrc    # 확인 (5줄)
         
-        # 증거 5번: agent-admin 으로 앱 실행 (포그라운드)
+        # agent-admin 으로 앱 실행 (포그라운드)
         sudo runuser -l agent-admin       # agent-admin 로그인 셈로 전환 (비밀번호 없이)
         whoami                            # agent-admin 확인
         echo $AGENT_KEY_PATH              # 환경변수 적용 확인
@@ -123,11 +121,11 @@ x86_64
         ls -l /home/agent-admin/agent-app/bin/monitor.sh            # -rwxr-x--- agent-dev agent-core 확인
         exit                                                        # 기본 사용자로 복귀
         
-        # 증거 6번: agent-admin 으로 수동 실행 (앱이 떠 있는 상태)
+        # agent-admin 으로 수동 실행 (앱이 떠 있는 상태)
         sudo runuser -l agent-admin       # agent-admin 으로 전환
         $AGENT_HOME/bin/monitor.sh; echo "exit=$?"   # 실행 후 종료 코드 출력 (0 = 정상)
         
-        # 증거 7번: 로그 누적 확인
+        # 로그 누적 확인
         tail -n 3 /var/log/agent-app/monitor.log     # 최근 로그 3줄 (요구사항 포맷)
         
         # 선택: 실패 케이스 (exit=1 확인)
@@ -352,8 +350,6 @@ x86_64
 
     <img width="626" height="32" alt="2" src="https://github.com/user-attachments/assets/a13026b2-d5e0-4bc7-9465-5389a90bbfcf" />
     <img width="626" height="32" alt="1" src="https://github.com/user-attachments/assets/af4db47e-eded-41c8-87fe-ebe5a88208b0" />
-
-    <img width="626" height="91" alt="누적기록 확인" src="https://github.com/user-attachments/assets/97a29739-08bf-47f3-975e-59d381fb6a00" />
 
     ☑️ **cron 서비스의 실행 기록 확인**
     ```
