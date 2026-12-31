@@ -200,7 +200,7 @@ x86_64
     <img width="854" height="92" alt="포트변경1" src="https://github.com/user-attachments/assets/90e1bfd6-0ba0-404b-a809-d6fc1ddfff50" />
     <img width="689" height="121" alt="포트 변경" src="https://github.com/user-attachments/assets/dd3d0647-6e50-47cb-94c1-020ec8a2d37f" />
 
-    ☑️ **원격 접속 차단 내역**
+    ☑️ **root 원격 접속 차단 내역**
     ```
     # sshd 가 어느 포트에서 LISTEN 하는지 확인
     sudo ss -tulnp | grep sshd         
