@@ -204,6 +204,7 @@ x86_64
     ```
     # sshd 가 어느 포트에서 LISTEN 하는지 확인
     sudo ss -tulnp | grep sshd         
+    
     # 예전 포트(22)로 접속 시도 → 실패해야 정상
     ssh -p 22 localhost                
     ```
@@ -224,12 +225,16 @@ x86_64
    ```
    # 들어오는 연결은 기본적으로 모두 차단
    sudo ufw default deny incoming     
+   
    # 나가는 연결은 기본적으로 허용
    sudo ufw default allow outgoing    
+   
    # SSH(새 포트) 허용
    sudo ufw allow 20022/tcp           
+   
    # 앱 포트 허용
    sudo ufw allow 15034/tcp           
+   
    # sshd 를 새 포트(20022)로 재시작
    sudo systemctl restart ssh         
    
@@ -281,6 +286,7 @@ x86_64
     ```
     # agent-test 로 로그 폴더 열람 시도 → 거부되어야 정상
     sudo -u agent-test ls /var/log/agent-app
+    
     # agent-test 로 키 폴더 열람 시도 → 거부되어야 정상
     sudo -u agent-test ls $AGENT_HOME/api_keys           
     ```
@@ -289,6 +295,7 @@ x86_64
     ```
     # 파일 생성에 성공하면 WRITE_OK 출력
     sudo -u agent-test touch $AGENT_HOME/upload_files/test.txt && echo WRITE_OK
+    
     # 테스트 파일 삭제
     sudo -u agent-test rm $AGENT_HOME/upload_files/test.txt                        
     ```
